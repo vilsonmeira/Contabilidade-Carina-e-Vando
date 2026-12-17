@@ -1,0 +1,266 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Contabilidade Carina e Vando</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#14532d">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f3f6f3;color:#17251b;font-size:17px}
+header{background:#14532d;color:#fff;padding:16px}header h1{font-size:23px;margin:0}header p{margin:4px 0 0;opacity:.9}
+main{max-width:980px;margin:auto;padding:12px}.card{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0002}
+button,input,select,textarea{font:inherit;padding:12px;border-radius:12px;border:1px solid #b8c7bb;width:100%}button{background:#15803d;color:#fff;border:0;font-weight:700;cursor:pointer}button.sec{background:#e7f0e8;color:#14532d}button.warn{background:#b91c1c}button.blue{background:#0369a1}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:640px){.row,.row3{grid-template-columns:1fr}}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tabs button{background:#dbe7dd;color:#14532d}.tabs button.on{background:#14532d;color:#fff}
+label{font-weight:700;display:block;margin:10px 0 4px}.small{font-size:14px;color:#526}.big{font-size:26px;font-weight:800}.pos{color:#15803d}.neg{color:#b91c1c}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #e2e8e2;text-align:left;vertical-align:top}.scroll{overflow-x:auto}
+.prod{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.prod button{background:#f0f7f1;color:#17251b;text-align:left;border:1px solid #cfe0d2}
+.item{border:1px solid #dbe7dd;border-radius:14px;padding:12px;margin:10px 0}.item.done{background:#ecfdf5}.inline{display:flex;gap:8px;align-items:center}.inline>*{flex:1}
+.badge{display:inline-block;background:#dcfce7;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:700}
+@media print{header,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none}main{max-width:none}}
+</style></head><body>
+<header><h1>🧾 Contabilidade Carina e Vando</h1><p>Compras no CEAGESP e livro caixa das lojas · primeira etapa · v1</p></header>
+<main>
+<section id="login" class="card">
+<h2 id="loginTitle">Acesso do administrador</h2>
+<p class="small">Nesta primeira etapa, os dados ficam salvos <b>neste aparelho</b>. Para valer em todos os celulares, a próxima etapa é ligar na nuvem.</p>
+<label>Senha do administrador (mínimo 8 caracteres)</label>
+<input id="pass" type="password" autocomplete="current-password" placeholder="Sua senha">
+<p><button id="loginBtn" onclick="login()">Entrar</button></p>
+<p id="loginMsg" class="neg"></p>
+</section>
+
+<div id="app" style="display:none">
+<div class="tabs noprint">
+<button id="tabCompras" class="on" onclick="showTab('compras')">🛒 Compras CEAGESP</button>
+<button id="tabCaixa" onclick="showTab('caixa')">📒 Livro Caixa</button>
+</div>
+<p class="noprint"><button class="sec" onclick="installApp()">📲 Instalar aplicativo</button></p>
+
+<section id="compras">
+<div class="card">
+<h2>🛒 Lista de compras — CEAGESP</h2>
+<div class="row">
+<div><label>Data da compra</label><input id="buyDate" type="date"></div>
+<div><label>Para qual loja</label><select id="buyStore"><option>Sacolão da Economia — Carina</option><option>Hortifruti Jardim Celeste — Vando</option><option>As duas lojas</option></select></div>
+<div><label>Fornecedor / box no CEAGESP</label><input id="buySupplier" placeholder="Ex.: Box 123 — João"></div>
+<div><label>Observações</label><input id="buyObs" placeholder="Horário, combinado, etc."></div>
+</div>
+<label>Buscar produto</label><input id="search" placeholder="Digite: tomate, banana, alface..." oninput="renderCatalog()">
+<label>Categoria</label><select id="catFilter" onchange="renderCatalog()"><option value="">Todas</option><option value="frutas">Frutas</option><option value="legumes">Legumes</option><option value="verduras">Verduras</option><option value="outros">Outros</option></select>
+<p class="small">Toque no produto para adicionar. Catálogo aproveitado do Hortifruti PDV (122 produtos); preço você informa na lista.</p>
+<div id="catalog" class="prod"></div>
+<div class="row"><div><label>Produto que não está na lista</label><input id="customName" placeholder="Nome do produto"></div>
+<div><label>&nbsp;</label><button class="sec" onclick="addCustom()">Adicionar produto</button></div></div>
+</div>
+
+<div class="card" id="buyPrint">
+<h2>📋 Itens para comprar</h2>
+<div id="buyItems"></div>
+<p class="big">Total estimado: <span id="buyTotal">R$ 0,00</span></p>
+<p id="buySummary" class="small"></p>
+<div class="row noprint">
+<button onclick="saveList()">💾 Salvar lista</button>
+<button class="blue" onclick="shareWhats()">📲 Enviar no WhatsApp</button>
+<button class="sec" onclick="window.print()">🖨️ Imprimir lista</button>
+<button class="sec" onclick="newList()">🧹 Nova lista</button>
+</div>
+</div>
+
+<div class="card noprint"><h2>Listas salvas</h2><div id="savedLists"></div></div>
+</section>
+
+<section id="caixa" style="display:none">
+<div class="card">
+<h2>📒 Livro caixa</h2>
+<label>Loja</label>
+<select id="store" onchange="renderCash()">
+<option value="sacolao">Sacolão da Economia — Carina</option>
+<option value="hortifruti">Hortifruti Jardim Celeste — Vando</option>
+<option value="todas">Visão consolidada — as duas lojas</option>
+</select>
+<div class="row">
+<div><label>Data</label><input id="cashDate" type="date" onchange="renderCash()"></div>
+<div><label>Saldo inicial do caixa (R$)</label><input id="opening" type="number" step="0.01" min="0" onchange="saveOpening()"></div>
+</div>
+<div id="cashSummary"></div>
+</div>
+
+<div class="card noprint">
+<h2>➕ Novo lançamento</h2>
+<div class="row">
+<div><label>Tipo</label><select id="eType"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
+<div><label>Categoria</label><select id="eCat">
+<option>Venda em dinheiro</option><option>Venda no Pix</option><option>Venda no cartão</option><option>Suprimento</option><option>Compra de mercadoria</option><option>Despesa</option><option>Sangria</option><option>Outra entrada</option><option>Outra saída</option>
+</select></div>
+<div><label>Descrição</label><input id="eDesc" placeholder="Ex.: vendas do dia, CEAGESP, energia"></div>
+<div><label>Valor (R$)</label><input id="eValue" type="number" step="0.01" min="0" placeholder="0,00"></div>
+<div><label>Forma</label><select id="ePay"><option>Dinheiro</option><option>Pix</option><option>Cartão</option><option>Boleto</option><option>Outro</option></select></div>
+<div><label>Loja do lançamento</label><select id="eStore"><option value="sacolao">Sacolão da Economia — Carina</option><option value="hortifruti">Hortifruti Jardim Celeste — Vando</option></select></div>
+</div>
+<p><button onclick="addEntry()">Lançar no livro caixa</button></p>
+</div>
+
+<div class="card" id="cashPrint">
+<h2>Lançamentos do dia</h2>
+<div class="scroll"><table><thead><tr><th>Loja</th><th>Categoria</th><th>Descrição</th><th>Forma</th><th>Entrada</th><th>Saída</th><th class="noprint"></th></tr></thead><tbody id="entries"></tbody></table></div>
+<h2>✅ Fechamento do dia</h2>
+<div id="closingBox"></div>
+<div class="row noprint">
+<div><label>Dinheiro contado na gaveta (R$)</label><input id="counted" type="number" step="0.01" min="0"></div>
+<div><label>&nbsp;</label><button onclick="closeDay()">Fechar o dia e conferir</button></div>
+</div>
+<p id="closeMsg"></p>
+</div>
+
+<div class="card">
+<h2>📊 Relatório por período</h2>
+<div class="row noprint">
+<div><label>De</label><input id="from" type="date"></div>
+<div><label>Até</label><input id="to" type="date"></div>
+</div>
+<p class="noprint"><button class="sec" onclick="report()">Gerar relatório</button></p>
+<div id="reportBox"></div>
+<p class="noprint"><button class="sec" onclick="window.print()">🖨️ Imprimir / salvar PDF</button></p>
+</div>
+</section>
+<p class="noprint"><button class="warn" onclick="logout()">Sair</button></p>
+</div>
+</main>
+<script>
+const CATALOG=[{"nome": "Abacate", "unidade": "kg", "categoria": "frutas", "emoji": "🥑"}, {"nome": "Abacate Cortado", "unidade": "un", "categoria": "frutas", "emoji": "🥑"}, {"nome": "Abacaxi", "unidade": "un", "categoria": "frutas", "emoji": "🍍"}, {"nome": "Abobrinha", "unidade": "kg", "categoria": "legumes", "emoji": "🥒"}, {"nome": "Abóbora Cabotiá", "unidade": "kg", "categoria": "legumes", "emoji": "🎃"}, {"nome": "Abóbora Descascada", "unidade": "un", "categoria": "legumes", "emoji": "🎃"}, {"nome": "Abóbora Pescoço", "unidade": "kg", "categoria": "legumes", "emoji": "🎃"}, {"nome": "Abóbora Picada", "unidade": "un", "categoria": "legumes", "emoji": "🎃"}, {"nome": "Abóbora com Quiabo", "unidade": "un", "categoria": "legumes", "emoji": "🎃"}, {"nome": "Acelga", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Acerola", "unidade": "kg", "categoria": "frutas", "emoji": "🍒"}, {"nome": "Agrião", "unidade": "un", "categoria": "verduras", "emoji": "🌿"}, {"nome": "Alface Americana", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Alface Crespa", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Alho", "unidade": "kg", "categoria": "legumes", "emoji": "🧄"}, {"nome": "Alho Bandeja", "unidade": "un", "categoria": "legumes", "emoji": "🧄"}, {"nome": "Alho-Poró", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Ameixa", "unidade": "kg", "categoria": "frutas", "emoji": "🍑"}, {"nome": "Ameixa Bandeja", "unidade": "un", "categoria": "frutas", "emoji": "🍑"}, {"nome": "Ameixa Embalada", "unidade": "un", "categoria": "frutas", "emoji": "🍑"}, {"nome": "Amendoim Cru", "unidade": "un", "categoria": "outros", "emoji": "🥜"}, {"nome": "Amendoim Torrado", "unidade": "un", "categoria": "outros", "emoji": "🥜"}, {"nome": "Banana 1/2 Dúzia", "unidade": "un", "categoria": "frutas", "emoji": "🍌"}, {"nome": "Banana Maçã", "unidade": "kg", "categoria": "frutas", "emoji": "🍌"}, {"nome": "Banana Prata/Nanica", "unidade": "kg", "categoria": "frutas", "emoji": "🍌"}, {"nome": "Banana Unidade", "unidade": "un", "categoria": "frutas", "emoji": "🍌"}, {"nome": "Banana-da-Terra", "unidade": "kg", "categoria": "frutas", "emoji": "🍌"}, {"nome": "Batata", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Batata Bolinha", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Batata Rosada", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Batata-Doce Branca", "unidade": "kg", "categoria": "legumes", "emoji": "🍠"}, {"nome": "Batata-Doce Embalada", "unidade": "un", "categoria": "legumes", "emoji": "🍠"}, {"nome": "Berinjela", "unidade": "kg", "categoria": "legumes", "emoji": "🍆"}, {"nome": "Beterraba", "unidade": "kg", "categoria": "legumes", "emoji": "🫜"}, {"nome": "Biscoito Mineiro", "unidade": "un", "categoria": "outros", "emoji": "🍪"}, {"nome": "Brócolis Ninja", "unidade": "un", "categoria": "verduras", "emoji": "🥦"}, {"nome": "Caju", "unidade": "kg", "categoria": "frutas", "emoji": "🥜"}, {"nome": "Caqui Guiombo", "unidade": "kg", "categoria": "frutas", "emoji": "🟠"}, {"nome": "Caqui Rama", "unidade": "kg", "categoria": "frutas", "emoji": "🟠"}, {"nome": "Cará", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Cebola", "unidade": "kg", "categoria": "legumes", "emoji": "🧅"}, {"nome": "Cebola Pirulito", "unidade": "kg", "categoria": "legumes", "emoji": "🧅"}, {"nome": "Cebola Roxa", "unidade": "kg", "categoria": "legumes", "emoji": "🧅"}, {"nome": "Cenoura", "unidade": "kg", "categoria": "legumes", "emoji": "🥕"}, {"nome": "Cenoura Embalada", "unidade": "un", "categoria": "legumes", "emoji": "🥕"}, {"nome": "Chuchu", "unidade": "kg", "categoria": "legumes", "emoji": "🥒"}, {"nome": "Coco Seco", "unidade": "un", "categoria": "frutas", "emoji": "🥥"}, {"nome": "Coco Verde", "unidade": "un", "categoria": "frutas", "emoji": "🥥"}, {"nome": "Coentro", "unidade": "un", "categoria": "verduras", "emoji": "🌿"}, {"nome": "Couve Picada", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Couve-Flor", "unidade": "un", "categoria": "verduras", "emoji": "🥦"}, {"nome": "Couve-Manteiga", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Gengibre", "unidade": "kg", "categoria": "legumes", "emoji": "🫚"}, {"nome": "Hortelã", "unidade": "un", "categoria": "verduras", "emoji": "🌿"}, {"nome": "Inhame", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Jiló", "unidade": "kg", "categoria": "legumes", "emoji": "🍆"}, {"nome": "Kiwi", "unidade": "kg", "categoria": "frutas", "emoji": "🥝"}, {"nome": "Laranja Kinkan", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Laranja Lima", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Laranja Pacote", "unidade": "un", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Laranja Pera", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Legumes Picados", "unidade": "un", "categoria": "legumes", "emoji": "🥗"}, {"nome": "Limão", "unidade": "kg", "categoria": "frutas", "emoji": "🍋"}, {"nome": "Mamão Formosa", "unidade": "kg", "categoria": "frutas", "emoji": "🍈"}, {"nome": "Mamão Papaya", "unidade": "kg", "categoria": "frutas", "emoji": "🍈"}, {"nome": "Mandioca", "unidade": "kg", "categoria": "legumes", "emoji": "🥔"}, {"nome": "Mandioquinha", "unidade": "kg", "categoria": "legumes", "emoji": "🥕"}, {"nome": "Manga Bourbon", "unidade": "kg", "categoria": "frutas", "emoji": "🥭"}, {"nome": "Manga Palmer", "unidade": "kg", "categoria": "frutas", "emoji": "🥭"}, {"nome": "Manga Rosa", "unidade": "kg", "categoria": "frutas", "emoji": "🥭"}, {"nome": "Manga Tommy", "unidade": "kg", "categoria": "frutas", "emoji": "🥭"}, {"nome": "Maracujá", "unidade": "kg", "categoria": "frutas", "emoji": "🟡"}, {"nome": "Maxixe", "unidade": "kg", "categoria": "legumes", "emoji": "🥒"}, {"nome": "Maçã Fuji", "unidade": "kg", "categoria": "frutas", "emoji": "🍎"}, {"nome": "Maçã Gala", "unidade": "kg", "categoria": "frutas", "emoji": "🍎"}, {"nome": "Maçã Red", "unidade": "kg", "categoria": "frutas", "emoji": "🍎"}, {"nome": "Melancia 1/4", "unidade": "un", "categoria": "frutas", "emoji": "🍉"}, {"nome": "Melancia 1/8", "unidade": "un", "categoria": "frutas", "emoji": "🍉"}, {"nome": "Melancia Metade", "unidade": "un", "categoria": "frutas", "emoji": "🍉"}, {"nome": "Melancia Unidade", "unidade": "un", "categoria": "frutas", "emoji": "🍉"}, {"nome": "Melão Gaia", "unidade": "kg", "categoria": "frutas", "emoji": "🍈"}, {"nome": "Mexerica Carioca", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Mexerica Morgote", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Milho", "unidade": "un", "categoria": "legumes", "emoji": "🌽"}, {"nome": "Morango", "unidade": "un", "categoria": "frutas", "emoji": "🍓"}, {"nome": "Ovos 1/2 Dúzia", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos 30 Unidades Cartela", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Caipira", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Dúzia", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Jumbo", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Unidade", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Vermelhos", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Vermelhos 1/2 Dúzia", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Vermelhos 12", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos Vermelhos 15", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Ovos de Codorna", "unidade": "un", "categoria": "outros", "emoji": "🥚"}, {"nome": "Pepino Comum", "unidade": "kg", "categoria": "legumes", "emoji": "🥒"}, {"nome": "Pepino Japonês", "unidade": "kg", "categoria": "legumes", "emoji": "🥒"}, {"nome": "Pimenta de Cheiro", "unidade": "kg", "categoria": "legumes", "emoji": "🌶️"}, {"nome": "Pimentão Colorido", "unidade": "kg", "categoria": "legumes", "emoji": "🫑"}, {"nome": "Pimentão Embalado", "unidade": "un", "categoria": "legumes", "emoji": "🫑"}, {"nome": "Pimentão Verde", "unidade": "kg", "categoria": "legumes", "emoji": "🫑"}, {"nome": "Pokan", "unidade": "kg", "categoria": "frutas", "emoji": "🍊"}, {"nome": "Produtos Aleatórios de R$ 9,99", "unidade": "un", "categoria": "outros", "emoji": "🏷️"}, {"nome": "Quiabo", "unidade": "kg", "categoria": "legumes", "emoji": "🥬"}, {"nome": "Quiabo Embalado", "unidade": "un", "categoria": "legumes", "emoji": "🥬"}, {"nome": "Repolho Roxo", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Repolho Verde", "unidade": "un", "categoria": "verduras", "emoji": "🥬"}, {"nome": "Rúcula", "unidade": "un", "categoria": "verduras", "emoji": "🌿"}, {"nome": "Sacola Unidade", "unidade": "un", "categoria": "outros", "emoji": "🛍️"}, {"nome": "Salada de Frutas", "unidade": "un", "categoria": "outros", "emoji": "🥗"}, {"nome": "Salsinha", "unidade": "un", "categoria": "verduras", "emoji": "🌿"}, {"nome": "Seriguela", "unidade": "kg", "categoria": "frutas", "emoji": "🟠"}, {"nome": "Suco de Melancia", "unidade": "un", "categoria": "outros", "emoji": "🧃"}, {"nome": "Tomate Carmem", "unidade": "kg", "categoria": "legumes", "emoji": "🍅"}, {"nome": "Tomate Cereja", "unidade": "un", "categoria": "legumes", "emoji": "🍅"}, {"nome": "Tomate Embalado", "unidade": "un", "categoria": "legumes", "emoji": "🍅"}, {"nome": "Tomate Italiano", "unidade": "kg", "categoria": "legumes", "emoji": "🍅"}, {"nome": "Uva Thompson s/sem", "unidade": "kg", "categoria": "frutas", "emoji": "🍇"}, {"nome": "Uvas", "unidade": "kg", "categoria": "frutas", "emoji": "🍇"}, {"nome": "Vagem", "unidade": "kg", "categoria": "legumes", "emoji": "🫛"}, {"nome": "Água Mineral", "unidade": "un", "categoria": "outros", "emoji": "💧"}];
+const KEY='contabilidade_carina_vando_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{admin:null,lists:[],entries:[],closings:[],opening:{sacolao:0,hortifruti:0}};
+let items=[],currentListId=null,deferredInstall=null;
+const $=id=>document.getElementById(id);
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+async function hash(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function login(){
+ const p=$('pass').value;
+ if(p.length<8){$('loginMsg').textContent='A senha precisa ter pelo menos 8 caracteres.';return}
+ const h=await hash('cv:'+p);
+ if(!db.admin){db.admin=h;save()}
+ else if(db.admin!==h){$('loginMsg').textContent='Senha incorreta.';return}
+ sessionStorage.setItem('cv_ok','1');openApp();
+}
+function openApp(){$('login').style.display='none';$('app').style.display='block';init()}
+function logout(){sessionStorage.removeItem('cv_ok');location.reload()}
+function showTab(t){
+ $('compras').style.display=t==='compras'?'block':'none';
+ $('caixa').style.display=t==='caixa'?'block':'none';
+ $('tabCompras').classList.toggle('on',t==='compras');
+ $('tabCaixa').classList.toggle('on',t==='caixa');
+}
+function init(){
+ $('buyDate').value=today();$('cashDate').value=today();$('from').value=today().slice(0,8)+'01';$('to').value=today();
+ if(!db.admin)$('loginTitle').textContent='Criar senha do administrador';
+ renderCatalog();renderItems();renderLists();renderCash();
+}
+function renderCatalog(){
+ const q=$('search').value.toLowerCase(),c=$('catFilter').value;
+ const list=CATALOG.filter(p=>(!c||p.categoria===c)&&p.nome.toLowerCase().includes(q)).slice(0,60);
+ $('catalog').innerHTML=list.map(p=>`<button onclick="addItem('${esc(p.nome)}','${p.unidade}')">${p.emoji||'🥬'} ${esc(p.nome)}<br><span class="small">${p.categoria} · ${p.unidade}</span></button>`).join('')||'<p>Nenhum produto encontrado.</p>';
+}
+function addItem(nome,unidade){items.push({nome,caixas:1,qtdCaixa:unidade==='un'?12:20,unidade:unidade==='un'?'unidades':'kg',precoCaixa:0,comprado:false});renderItems()}
+function addCustom(){const n=$('customName').value.trim();if(!n)return;addItem(n,'kg');$('customName').value=''}
+function itemTotal(i){return Number(i.caixas||0)*Number(i.precoCaixa||0)}
+function renderItems(){
+ $('buyItems').innerHTML=items.length?items.map((i,idx)=>`
+ <div class="item ${i.comprado?'done':''}">
+  <div class="inline"><b>${esc(i.nome)}</b><label style="margin:0"><input type="checkbox" style="width:auto" ${i.comprado?'checked':''} onchange="items[${idx}].comprado=this.checked;renderItems()"> Comprado</label></div>
+  <div class="row3">
+   <div><label>Caixas</label><input type="number" min="0" step="1" value="${i.caixas}" onchange="items[${idx}].caixas=this.value;renderItems()"></div>
+   <div><label>Kg ou unidades por caixa</label><input type="number" min="0" step="0.1" value="${i.qtdCaixa}" onchange="items[${idx}].qtdCaixa=this.value;renderItems()"></div>
+   <div><label>Unidade</label><select onchange="items[${idx}].unidade=this.value;renderItems()"><option ${i.unidade==='kg'?'selected':''}>kg</option><option ${i.unidade==='unidades'?'selected':''}>unidades</option></select></div>
+   <div><label>Preço por caixa (R$)</label><input type="number" min="0" step="0.01" value="${i.precoCaixa}" onchange="items[${idx}].precoCaixa=this.value;renderItems()"></div>
+   <div><label>Total do item</label><div class="big">${money(itemTotal(i))}</div><span class="small">${(i.caixas*i.qtdCaixa).toLocaleString('pt-BR')} ${i.unidade} no total${i.qtdCaixa>0&&i.precoCaixa>0?' · '+money(i.precoCaixa/i.qtdCaixa)+' por '+i.unidade.replace('unidades','unidade'):''}</span></div>
+   <div><label>&nbsp;</label><button class="warn noprint" onclick="items.splice(${idx},1);renderItems()">Remover</button></div>
+  </div>
+ </div>`).join(''):'<p>Nenhum item ainda. Toque em um produto acima.</p>';
+ const total=items.reduce((s,i)=>s+itemTotal(i),0);
+ $('buyTotal').textContent=money(total);
+ $('buySummary').textContent=`${items.length} item(ns) · ${items.reduce((s,i)=>s+Number(i.caixas||0),0)} caixa(s) · ${items.filter(i=>i.comprado).length} comprado(s)`;
+}
+function listData(){return{id:currentListId||Date.now(),date:$('buyDate').value,store:$('buyStore').value,supplier:$('buySupplier').value,obs:$('buyObs').value,items:JSON.parse(JSON.stringify(items)),total:items.reduce((s,i)=>s+itemTotal(i),0)}}
+function saveList(){
+ if(!items.length){alert('Adicione pelo menos um produto.');return}
+ const l=listData();currentListId=l.id;
+ const ix=db.lists.findIndex(x=>x.id===l.id);
+ if(ix>=0)db.lists[ix]=l;else db.lists.unshift(l);
+ save();renderLists();alert('Lista salva neste aparelho.');
+}
+function renderLists(){
+ $('savedLists').innerHTML=db.lists.length?db.lists.map(l=>`<div class="item"><b>${l.date.split('-').reverse().join('/')}</b> · ${esc(l.store)}<br>${l.items.length} item(ns) · ${money(l.total)} ${l.supplier?'· '+esc(l.supplier):''}
+ <div class="row" style="margin-top:8px"><button class="sec" onclick="loadList(${l.id})">Abrir</button><button class="warn" onclick="delList(${l.id})">Excluir</button></div></div>`).join(''):'<p>Nenhuma lista salva.</p>';
+}
+function loadList(id){const l=db.lists.find(x=>x.id===id);if(!l)return;currentListId=id;items=JSON.parse(JSON.stringify(l.items));$('buyDate').value=l.date;$('buyStore').value=l.store;$('buySupplier').value=l.supplier||'';$('buyObs').value=l.obs||'';renderItems();window.scrollTo(0,0)}
+function delList(id){if(confirm('Excluir esta lista?')){db.lists=db.lists.filter(x=>x.id!==id);save();renderLists()}}
+function newList(){items=[];currentListId=null;$('buySupplier').value='';$('buyObs').value='';renderItems()}
+function shareWhats(){
+ const l=listData();
+ const txt=`🛒 LISTA DE COMPRAS — CEAGESP\nData: ${l.date.split('-').reverse().join('/')}\nLoja: ${l.store}${l.supplier?'\nFornecedor/box: '+l.supplier:''}\n\n`+
+ items.map(i=>`${i.comprado?'✅':'⬜'} ${i.nome} — ${i.caixas} caixa(s) de ${i.qtdCaixa} ${i.unidade} = ${(i.caixas*i.qtdCaixa).toLocaleString('pt-BR')} ${i.unidade}${i.precoCaixa>0?' · '+money(itemTotal(i)):''}`).join('\n')+
+ `\n\nTotal estimado: ${money(l.total)}${l.obs?'\nObs.: '+l.obs:''}`;
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+/* Livro caixa */
+const storeName=s=>s==='sacolao'?'Sacolão da Economia — Carina':'Hortifruti Jardim Celeste — Vando';
+function dayEntries(){const st=$('store').value,d=$('cashDate').value;return db.entries.filter(e=>e.date===d&&(st==='todas'||e.store===st))}
+function sums(list){return{ent:list.filter(e=>e.type==='entrada').reduce((s,e)=>s+Number(e.value),0),sai:list.filter(e=>e.type==='saida').reduce((s,e)=>s+Number(e.value),0)}}
+function openingFor(st){return st==='todas'?Number(db.opening.sacolao||0)+Number(db.opening.hortifruti||0):Number(db.opening[st]||0)}
+function accumulated(st,until){const list=db.entries.filter(e=>e.date<=until&&(st==='todas'||e.store===st));const s=sums(list);return openingFor(st)+s.ent-s.sai}
+function saveOpening(){const st=$('store').value;if(st!=='todas'){db.opening[st]=Number($('opening').value||0);save()}renderCash()}
+function renderCash(){
+ const st=$('store').value,d=$('cashDate').value,list=dayEntries(),s=sums(list);
+ $('opening').value=openingFor(st);$('opening').disabled=st==='todas';
+ $('eStore').value=st==='hortifruti'?'hortifruti':'sacolao';
+ $('cashSummary').innerHTML=`<div class="row3">
+ <div class="item">Entradas do dia<div class="big pos">${money(s.ent)}</div></div>
+ <div class="item">Saídas do dia<div class="big neg">${money(s.sai)}</div></div>
+ <div class="item">Saldo do dia<div class="big">${money(s.ent-s.sai)}</div></div>
+ <div class="item">Saldo inicial<div class="big">${money(openingFor(st))}</div></div>
+ <div class="item">Saldo acumulado até ${d.split('-').reverse().join('/')}<div class="big">${money(accumulated(st,d))}</div></div>
+ <div class="item">Loja<div><span class="badge">${st==='todas'?'As duas lojas':esc(storeName(st))}</span></div></div></div>`;
+ $('entries').innerHTML=list.length?list.map(e=>`<tr><td>${esc(storeName(e.store))}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}</td><td>${esc(e.pay)}</td>
+ <td class="pos">${e.type==='entrada'?money(e.value):''}</td><td class="neg">${e.type==='saida'?money(e.value):''}</td>
+ <td class="noprint"><button class="warn" onclick="delEntry(${e.id})">Excluir</button></td></tr>`).join(''):'<tr><td colspan="7">Nenhum lançamento neste dia.</td></tr>';
+ const cashExpected=openingFor(st)+list.filter(e=>e.pay==='Dinheiro').reduce((a,e)=>a+(e.type==='entrada'?Number(e.value):-Number(e.value)),0);
+ const closing=db.closings.filter(c=>c.date===d&&(st==='todas'||c.store===st));
+ $('closingBox').innerHTML=`<p>Dinheiro esperado na gaveta: <b>${money(cashExpected)}</b> <span class="small">(saldo inicial + entradas em dinheiro − saídas em dinheiro)</span></p>`+
+ (closing.length?closing.map(c=>`<p>✅ Fechado: ${esc(storeName(c.store))} · contado ${money(c.counted)} · esperado ${money(c.expected)} · diferença <b class="${c.diff===0?'pos':'neg'}">${money(c.diff)}</b></p>`).join(''):'<p>Dia ainda não fechado.</p>');
+}
+function addEntry(){
+ const v=Number($('eValue').value);
+ if(!v||v<=0){alert('Informe o valor do lançamento.');return}
+ let type=$('eType').value;const cat=$('eCat').value;
+ if(/Venda|Suprimento|Outra entrada/.test(cat))type='entrada';
+ if(/Compra|Despesa|Sangria|Outra saída/.test(cat))type='saida';
+ db.entries.push({id:Date.now(),date:$('cashDate').value,store:$('eStore').value,type,cat,desc:$('eDesc').value,pay:$('ePay').value,value:v});
+ save();$('eDesc').value='';$('eValue').value='';renderCash();
+}
+function delEntry(id){if(confirm('Excluir este lançamento?')){db.entries=db.entries.filter(e=>e.id!==id);save();renderCash()}}
+function closeDay(){
+ const st=$('store').value;
+ if(st==='todas'){alert('Escolha uma loja para fechar o dia.');return}
+ const counted=Number($('counted').value||0),list=dayEntries();
+ const expected=openingFor(st)+list.filter(e=>e.pay==='Dinheiro').reduce((a,e)=>a+(e.type==='entrada'?Number(e.value):-Number(e.value)),0);
+ const diff=counted-expected;
+ db.closings=db.closings.filter(c=>!(c.date===$('cashDate').value&&c.store===st));
+ db.closings.push({date:$('cashDate').value,store:st,counted,expected,diff,at:new Date().toISOString()});
+ save();renderCash();
+ $('closeMsg').innerHTML=diff===0?'✅ Caixa conferido: bateu certinho.':`⚠️ Diferença de <b>${money(diff)}</b> (${diff>0?'sobrou':'faltou'} dinheiro na gaveta).`;
+}
+function report(){
+ const st=$('store').value,f=$('from').value,t=$('to').value;
+ const list=db.entries.filter(e=>e.date>=f&&e.date<=t&&(st==='todas'||e.store===st));
+ const s=sums(list),byCat={},byStore={};
+ list.forEach(e=>{byCat[e.cat]=(byCat[e.cat]||0)+(e.type==='entrada'?Number(e.value):-Number(e.value));
+  byStore[e.store]=byStore[e.store]||{ent:0,sai:0};byStore[e.store][e.type==='entrada'?'ent':'sai']+=Number(e.value)});
+ $('reportBox').innerHTML=`<p><b>${f.split('-').reverse().join('/')} a ${t.split('-').reverse().join('/')}</b> · ${st==='todas'?'As duas lojas':esc(storeName(st))}</p>
+ <p>Entradas: <b class="pos">${money(s.ent)}</b> · Saídas: <b class="neg">${money(s.sai)}</b> · Resultado: <b>${money(s.ent-s.sai)}</b></p>
+ ${Object.keys(byStore).map(k=>`<p>${esc(storeName(k))}: entradas ${money(byStore[k].ent)} · saídas ${money(byStore[k].sai)} · resultado <b>${money(byStore[k].ent-byStore[k].sai)}</b></p>`).join('')}
+ <div class="scroll"><table><tr><th>Categoria</th><th>Total</th></tr>${Object.entries(byCat).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${money(v)}</td></tr>`).join('')}</table></div>`;
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
+async function installApp(){if(deferredInstall){deferredInstall.prompt()}else alert('No Chrome do Android: toque em ⋮ e depois em "Instalar aplicativo" ou "Adicionar à tela inicial".')}
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(sessionStorage.getItem('cv_ok'))openApp();else if(!db.admin)$('loginTitle').textContent='Criar senha do administrador';
+</script></body></html>
